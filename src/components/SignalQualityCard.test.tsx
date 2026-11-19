@@ -46,10 +46,10 @@ describe('SignalQualityCard', () => {
       />
     );
 
-    expect(screen.getByText(/Data Feed Verified/)).toBeTruthy();
+    expect(screen.getByText('FRESH')).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(2_000);
     });
-    expect(screen.getByText(/Checking Feed/)).toBeTruthy();
+    expect(screen.getByText('CHECK FEED')).toBeTruthy();
   });
 });

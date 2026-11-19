@@ -27,27 +27,30 @@ import type { PairAnalysis } from './engine/multiPairScanner';
 import { localDayKey } from './engine/tradeJournal';
 
 // Layout & Safety Components
-import { CommandBar, type WorkspaceModal } from './components/CommandBar';
+import { HeaderView } from './components/HeaderView';
 import { KillSwitchBanner } from './components/KillSwitchBanner';
 import { WeekendMarketBanner } from './components/WeekendMarketBanner';
+import { FooterView } from './components/FooterView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { WorkspaceErrorBoundary } from './components/ErrorBoundary';
 
-// 3-Zone Workstation Panels
-import { WatchlistRail } from './components/WatchlistRail';
+// Control Bar & Multi-Pair Scanner Deck
+import { TerminalUtilitiesBar } from './components/TerminalUtilitiesBar';
+import { PairsSignalDeck } from './components/PairsSignalDeck';
+
+// Core Charting & Execution
 import { TradingViewWidget } from './components/TradingViewWidget';
 import { SignalEngineCard } from './components/SignalEngineCard';
 import { RunningTradesHUD } from './components/RunningTradesHUD';
 import { LiveNewsFeedPanel } from './components/LiveNewsFeedPanel';
 import { SignalQualityCard } from './components/SignalQualityCard';
 import { worldNewsFeed } from './engine/newsFeed';
-import { BottomWorkbench } from './components/BottomWorkbench';
 
 // Floating Notification Beacon
 import { SignalToastNotification } from './components/SignalToastNotification';
 
 // Icons
-import { AlertTriangle, Power } from 'lucide-react';
+import { AlertTriangle, ShieldAlert, Power } from 'lucide-react';
 
 // Lazy-loaded Modals
 const Mt5BridgeModal = lazy(() =>
@@ -87,7 +90,9 @@ export default function App() {
   const instrumentCfg = INSTRUMENTS[activeSymbol] || INSTRUMENTS.XAUUSD;
 
   // Active modal
-  const [activeModal, setActiveModal] = useState<WorkspaceModal | null>(null);
+  const [activeModal, setActiveModal] = useState<
+    'bridge' | 'settings' | 'closed_trades' | 'daily_report' | 'tradingview' | 'help' | 'webhook' | null
+  >(null);
   const [tradesJournalFilter, setTradesJournalFilter] = useState<'all' | 'running' | 'closed'>('all');
   const [reportDate, setReportDate] = useState(() => localDayKey(new Date()));
 
@@ -252,7 +257,6 @@ export default function App() {
     setActiveModal(null);
   }, []);
   const handleOpenBridge = useCallback(() => setActiveModal('bridge'), []);
-  const handleOpenWebhook = useCallback(() => setActiveModal('webhook'), []);
   const handleOpenTradingView = useCallback(() => setActiveModal('tradingview'), []);
   const handleOpenHelp = useCallback(() => setActiveModal('help'), []);
   const handleOpenClosedTrades = useCallback(() => {
@@ -341,60 +345,57 @@ export default function App() {
       {/* 3. Weekend Interbank Schedule Banner (only active when market closed) */}
       <WeekendMarketBanner />
 
-      {/* 4. Unified Workstation Command Bar */}
-      <CommandBar
+      {/* 4. Institutional Top Navigation Header */}
+      <HeaderView
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onOpenModal={handleOpenModal}
         onToggleKillSwitchPrompt={handleRequestKillSwitchToggle}
       />
 
-      {/* 5. Workstation Layout: Collapsible Square Scanner Deck -> Chart + Ticket Split -> Lower Workbench */}
-      <main className="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-3.5 min-w-0">
+      {/* 5. Minimal Focused Terminal Workspace */}
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4 min-w-0">
         <WorkspaceErrorBoundary>
-          <div className="space-y-3.5">
-            {/* Zone 1: 4-Pair Collapsible Square Market Scanner Deck */}
-            <WatchlistRail
-              scannerAnalyses={scannerAnalyses}
-              activeSymbol={activeSymbol}
-              onSelectSymbol={handleSelectSymbol}
-              onExecuteTrade={handleExecuteAnalysis}
-              onOpenBridge={handleOpenBridge}
-              onOpenWebhook={handleOpenWebhook}
-            />
+          {/* Essential safety and sound controls */}
+          <TerminalUtilitiesBar
+            onToggleKillSwitchPrompt={handleRequestKillSwitchToggle}
+          />
 
-            {/* Zone 2: Primary Chart + Execution Ticket */}
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-3.5 items-stretch">
-              <div className="min-w-0">
-                <TradingViewWidget
-                  isDark={isDark}
-                  symbol={instrumentCfg.tvSymbol}
-                  interval="1"
-                  height={480}
-                  onExpand={handleOpenTradingView}
-                  onOpenHelp={handleOpenHelp}
-                />
-              </div>
+          {/* Multi-Pair Signals & Confluence Deck (4 Instruments) */}
+          <PairsSignalDeck
+            scannerAnalyses={scannerAnalyses}
+            activeSymbol={activeSymbol}
+            onSelectSymbol={handleSelectSymbol}
+            onExecuteTrade={handleExecuteAnalysis}
+          />
 
-              <div className="min-w-0">
-                <SignalEngineCard
-                  onExecuteSignal={handleExecuteSignal}
-                  onOpenWebhook={handleOpenWebhook}
-                />
-              </div>
-            </div>
-
+          {/* Live Running Trades & Positions HUD */}
+          <div className="min-w-0">
             <RunningTradesHUD
               onOpenTradeStation={handleOpenClosedTrades}
               onOpenAllTrades={handleOpenAllTrades}
             />
+          </div>
 
-            {/* Zone 3: Full-Width Tabbed Workbench Dock */}
-            <BottomWorkbench
-              onOpenTradeStation={handleOpenClosedTrades}
-              onOpenWebhook={handleOpenWebhook}
-            />
+          {/* Primary Trading Desk: keep the chart between execution and health diagnostics */}
+          <div className="grid grid-cols-1 2xl:grid-cols-[minmax(400px,0.9fr)_minmax(0,1.55fr)] gap-4 min-w-0 items-start">
+            <div className="w-full min-w-0">
+              <SignalEngineCard onExecuteSignal={handleExecuteSignal} />
+            </div>
 
+            <div className="neo-panel w-full border rounded-2xl overflow-hidden min-w-0">
+              <TradingViewWidget
+                isDark={isDark}
+                symbol={instrumentCfg.tvSymbol}
+                interval="1"
+                height={460}
+                onExpand={handleOpenTradingView}
+                onOpenHelp={handleOpenHelp}
+              />
+            </div>
+          </div>
+
+          {/* Live world economic / political / financial news (feeds decision engine) */}
           <LiveNewsFeedPanel />
 
           <SignalQualityCard
@@ -407,12 +408,14 @@ export default function App() {
             validations={signalValidations}
           />
 
-          </div>
         </WorkspaceErrorBoundary>
       </main>
 
       {/* 6. Floating Sniper Entry Beacon / Toast Notification */}
       <SignalToastNotification onExecuteSignal={handleExecuteSignal} />
+
+      {/* 7. Institutional Footer */}
+      <FooterView />
 
       {/* 8. Confirmation Dialog for Critical Safety Actions */}
       {confirmDialog && (
@@ -445,11 +448,6 @@ export default function App() {
             isOpen={true}
             onClose={handleCloseModal}
             defaultTradeFilter={tradesJournalFilter}
-            defaultTab="calendar"
-            onOpenDailyReport={(dateKey) => {
-              setReportDate(dateKey);
-              setActiveModal('daily_report');
-            }}
           />
         )}
         {activeModal === 'daily_report' && (
